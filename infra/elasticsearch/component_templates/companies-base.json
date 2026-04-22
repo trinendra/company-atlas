@@ -1,0 +1,133 @@
+{
+  "template": {
+    "settings": {
+      "index": {
+        "number_of_shards": 3,
+        "number_of_replicas": 1,
+        "refresh_interval": "5s",
+        "max_ngram_diff": 18
+      },
+      "analysis": {
+        "normalizer": {
+          "lowercase": { "type": "custom", "filter": ["lowercase", "asciifolding"] }
+        },
+        "filter": {
+          "industry_synonyms": {
+            "type": "synonym_graph",
+            "synonyms": [
+              "software, computer software, saas => software",
+              "information technology and services, it services, it consulting => information technology and services",
+              "tech, technology, high tech, hi-tech => technology",
+              "fintech, financial technology => fintech, financial services",
+              "biotech, biotechnology, life sciences => biotechnology",
+              "healthcare, health care, hospital & health care => healthcare",
+              "ai, artificial intelligence, machine learning, ml => artificial intelligence",
+              "cybersecurity, cyber security, information security, infosec => computer & network security"
+            ]
+          },
+          "edge_ngram_2_18": {
+            "type": "edge_ngram",
+            "min_gram": 2,
+            "max_gram": 18
+          },
+          "english_possessive_stemmer": { "type": "stemmer", "language": "possessive_english" },
+          "english_stemmer": { "type": "stemmer", "language": "light_english" }
+        },
+        "analyzer": {
+          "company_name_index": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": ["lowercase", "asciifolding", "edge_ngram_2_18"]
+          },
+          "company_name_search": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": ["lowercase", "asciifolding"]
+          },
+          "industry_index": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": ["lowercase", "asciifolding", "english_possessive_stemmer", "english_stemmer"]
+          },
+          "industry_search": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": [
+              "lowercase",
+              "asciifolding",
+              "industry_synonyms",
+              "english_possessive_stemmer",
+              "english_stemmer"
+            ]
+          },
+          "locality_text": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": ["lowercase", "asciifolding"]
+          }
+        }
+      }
+    },
+    "mappings": {
+      "dynamic": "strict",
+      "properties": {
+        "source_id": { "type": "keyword" },
+        "name": {
+          "type": "text",
+          "analyzer": "company_name_index",
+          "search_analyzer": "company_name_search",
+          "fields": {
+            "raw": { "type": "keyword", "ignore_above": 512 },
+            "sort": { "type": "keyword", "normalizer": "lowercase", "ignore_above": 512 }
+          }
+        },
+        "domain": {
+          "type": "keyword",
+          "fields": {
+            "text": { "type": "text", "analyzer": "standard" }
+          }
+        },
+        "industry": {
+          "type": "text",
+          "analyzer": "industry_index",
+          "search_analyzer": "industry_search",
+          "fields": {
+            "keyword": { "type": "keyword", "ignore_above": 256 }
+          }
+        },
+        "size_range": { "type": "keyword" },
+        "year_founded": { "type": "short" },
+        "locality": {
+          "properties": {
+            "city": {
+              "type": "text",
+              "analyzer": "locality_text",
+              "fields": { "keyword": { "type": "keyword", "ignore_above": 128 } }
+            },
+            "region": {
+              "type": "text",
+              "analyzer": "locality_text",
+              "fields": { "keyword": { "type": "keyword", "ignore_above": 128 } }
+            },
+            "country_text": {
+              "type": "text",
+              "analyzer": "locality_text"
+            }
+          }
+        },
+        "country": { "type": "keyword" },
+        "linkedin_url": { "type": "keyword", "ignore_above": 512 },
+        "current_employee_estimate": { "type": "integer" },
+        "total_employee_estimate": { "type": "integer" },
+        "embedding": {
+          "type": "dense_vector",
+          "dims": 384,
+          "index": true,
+          "similarity": "cosine",
+          "index_options": { "type": "hnsw", "m": 16, "ef_construction": 100 }
+        },
+        "ingested_at": { "type": "date" }
+      }
+    }
+  }
+}

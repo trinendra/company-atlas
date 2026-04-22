@@ -1,0 +1,14 @@
+{
+  "index_patterns": ["companies_*"],
+  "priority": 500,
+  "composed_of": ["companies-base"],
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "companies-ilm",
+      "index.lifecycle.rollover_alias": "__override_per_country__"
+    }
+  },
+  "_meta": {
+    "description": "Base template for all Company Atlas country indices."
+  }
+}

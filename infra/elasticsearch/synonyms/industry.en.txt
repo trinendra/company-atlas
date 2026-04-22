@@ -1,0 +1,17 @@
+# Industry synonyms for Company Atlas (en). Uses synonym_graph with explicit-mapping (=>).
+# Lowercase. LHS terms are expanded to RHS terms at query time.
+software, computer software, saas, software as a service, application software => software
+information technology and services, it services, it consulting, information technology => information technology and services
+tech, technology, high tech, hi-tech => technology
+fintech, financial technology, financial services technology => fintech, financial services
+biotech, biotechnology, life sciences => biotechnology
+healthcare, health care, health services, hospital & health care, hospital and health care => healthcare
+pharma, pharmaceuticals, pharmaceutical industry => pharmaceuticals
+ecommerce, e-commerce, online retail, internet retail => ecommerce
+adtech, advertising technology, marketing technology, martech => marketing technology
+edtech, education technology, e-learning, elearning, online education => education technology
+ai, artificial intelligence, machine learning, ml, deep learning => artificial intelligence
+cybersecurity, cyber security, information security, infosec => computer & network security
+renewables, renewable energy, clean energy, green energy, solar, wind energy => renewables & environment
+automotive, auto industry, car industry => automotive
+retail, retailer, retailers => retail

@@ -1,0 +1,31 @@
+name: Load smoke (nightly)
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Boot stack
+        run: |
+          cp .env.example .env
+          docker compose -f infra/docker/docker-compose.yml up -d --build elasticsearch redis embedder api
+          for i in {1..60}; do
+            curl -fsS http://localhost:8000/healthz && break
+            sleep 2
+          done
+      - name: Ingest tiny sample
+        env:
+          CSV: ${{ github.workspace }}/apps/ingest/tests/data/sample.csv
+        run: |
+          mkdir -p apps/ingest/tests/data
+          head -n 5001 companies_sorted.csv > $CSV || true
+          docker compose -f infra/docker/docker-compose.yml run --rm -v $CSV:/data/sample.csv ingest \
+            ingest --input /data/sample.csv --limit 5000
+      - name: Run k6
+        run: DURATION=30s k6 run infra/k6/search_and_filter_parallel.js

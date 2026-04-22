@@ -1,0 +1,14 @@
+{
+  "_description": "Per-country analyzer / shard overrides applied on top of the base templates at index creation time.",
+  "us": { "shards": 3, "replicas": 1, "language_analyzer": "english" },
+  "in": { "shards": 3, "replicas": 1, "language_analyzer": "english" },
+  "gb": { "shards": 2, "replicas": 1, "language_analyzer": "english" },
+  "de": { "shards": 2, "replicas": 1, "language_analyzer": "german" },
+  "fr": { "shards": 2, "replicas": 1, "language_analyzer": "french" },
+  "br": { "shards": 2, "replicas": 1, "language_analyzer": "brazilian" },
+  "ar": { "shards": 2, "replicas": 1, "language_analyzer": "spanish" },
+  "jp": { "shards": 2, "replicas": 1, "language_analyzer": "kuromoji" },
+  "cn": { "shards": 2, "replicas": 1, "language_analyzer": "smartcn" },
+  "ca": { "shards": 2, "replicas": 1, "language_analyzer": "english" },
+  "row": { "shards": 6, "replicas": 1, "language_analyzer": "standard" }
+}

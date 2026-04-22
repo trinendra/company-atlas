@@ -1,0 +1,58 @@
+[project]
+name = "company-atlas"
+version = "0.1.0"
+description = "Company Atlas: multi-country company search platform"
+requires-python = ">=3.12"
+
+[tool.uv.workspace]
+members = ["apps/api", "apps/embedder", "apps/ingest"]
+
+[tool.uv.sources]
+company-atlas-api = { workspace = true }
+company-atlas-embedder = { workspace = true }
+company-atlas-ingest = { workspace = true }
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["apps/web", "infra/terraform", ".venv"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "N",
+    "SIM",
+    "PL",
+    "RUF",
+]
+ignore = [
+    "PLR0913",
+    "PLR2004",
+    "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["PLR2004", "S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+pretty = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = true
+exclude = ["apps/web/", "infra/", "\\.venv"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = "-ra --strict-markers --strict-config"
+asyncio_mode = "auto"
+markers = [
+    "integration: tests that require a live ES/Redis via testcontainers",
+    "slow: long-running tests",
+]
+testpaths = ["apps/api/tests", "apps/ingest/tests", "apps/embedder/tests"]
