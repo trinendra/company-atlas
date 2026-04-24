@@ -64,6 +64,11 @@ class FilterParams(BaseModel):
     def _normalize_countries(cls, v: list[str]) -> list[str]:
         return [c.lower().strip() for c in v if c]
 
+    @field_validator("tags", mode="after")
+    @classmethod
+    def _normalize_tags(cls, v: list[str]) -> list[str]:
+        return [t.lower().strip() for t in v if t and str(t).strip()]
+
 
 class SearchQuery(BaseModel):
     """Top-level request body for POST /search (and the query string for GET)."""

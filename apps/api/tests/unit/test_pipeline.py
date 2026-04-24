@@ -6,6 +6,7 @@ pipeline's composition logic is exercised without any network I/O.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 import pytest
@@ -38,6 +39,7 @@ class FakeEngine(SearchEngine):
             "countries": query.countries,
             "intent_text": query.intent_text,
             "query_vector": query_vector,
+            "allowed_ids": list(query.allowed_ids),
         }
         return SearchEngineResult(
             hits=self._hits,
@@ -55,6 +57,19 @@ class FailingQU(QueryUnderstanding):
 class StubEmbedder:
     async def embed_query(self, text: str) -> list[float]:
         return [0.1, 0.2, 0.3]
+
+
+class FakeTagService:
+    def __init__(self, company_ids: list[str] | None, *, no_match: bool = False) -> None:
+        self._company_ids = company_ids
+        self._no_match = no_match
+
+    async def company_ids_for_tags(self, user_id: str, tags: Iterable[str]) -> list[str]:
+        if self._no_match:
+            return []
+        if self._company_ids is not None:
+            return list(self._company_ids)
+        return ["c1", "c2"]
 
 
 @pytest.fixture
@@ -168,3 +183,46 @@ async def test_pipeline_skips_semantic_when_sort_is_not_relevance(sample_hits):
     await pipeline.run(query, PipelineFeatures(llm_qu=False, semantic=True))
     assert call_count["n"] == 0
     assert engine.last_call["query_vector"] is None
+
+
+async def test_pipeline_resolves_tag_filter_to_allowed_ids(sample_hits):
+    engine = FakeEngine(sample_hits)
+    tag_svc = FakeTagService(["a", "b"])
+    pipeline = SearchPipeline(
+        query_understanding=PassthroughQueryUnderstanding(),
+        fallback_query_understanding=PassthroughQueryUnderstanding(),
+        engine=engine,
+        reranker=IdentityReranker(),
+        embedder=None,
+        tag_enricher=None,
+        tag_service=tag_svc,
+    )
+    query = SearchQuery(
+        q="tech",
+        filters=FilterParams(countries=["us"], tags=["priority"]),
+        user_id="alice",
+    )
+    await pipeline.run(query, PipelineFeatures(llm_qu=False, semantic=False))
+    assert engine.last_call["allowed_ids"] == ["a", "b"]
+
+
+async def test_pipeline_tag_filter_no_match_skips_search(sample_hits):
+    engine = FakeEngine(sample_hits)
+    tag_svc = FakeTagService(None, no_match=True)
+    pipeline = SearchPipeline(
+        query_understanding=PassthroughQueryUnderstanding(),
+        fallback_query_understanding=PassthroughQueryUnderstanding(),
+        engine=engine,
+        reranker=IdentityReranker(),
+        embedder=None,
+        tag_enricher=None,
+        tag_service=tag_svc,
+    )
+    query = SearchQuery(
+        q="tech",
+        filters=FilterParams(countries=["us"], tags=["missing"]),
+        user_id="alice",
+    )
+    resp = await pipeline.run(query, PipelineFeatures(llm_qu=False, semantic=False))
+    assert resp.total == 0
+    assert engine.last_call == {}

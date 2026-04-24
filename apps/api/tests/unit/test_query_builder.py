@@ -67,6 +67,14 @@ def test_vector_only_disables_text_should_clauses():
     assert "should" not in bool_q
 
 
+def test_build_adds_ids_filter_when_allowed_ids_set_for_tag_filter():
+    q = _q()
+    q = q.model_copy(update={"allowed_ids": ["c1", "c2"]})
+    b = EsQueryBuilder().build(q, page=1, page_size=20, sort_by="relevance", sort_order="desc", query_vector=None)
+    filters = b["query"]["bool"]["filter"]
+    assert {"ids": {"values": ["c1", "c2"]}} in filters
+
+
 def test_pagination_from_offset():
     b = EsQueryBuilder().build(_q(), page=3, page_size=10, sort_by="relevance", sort_order="desc", query_vector=None)
     assert b["from"] == 20

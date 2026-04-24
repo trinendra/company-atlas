@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from company_atlas_api.core.pipeline_factory import build_pipeline
 from company_atlas_api.domain.models import (
     Facets,
+    FilterParams,
     Locality,
     SearchQuery,
     SearchResponse,
@@ -57,6 +58,7 @@ def test_search_get_parses_filters():
             "industry": ["software", "technology"],
             "country": ["us"],
             "size": ["10001+"],
+            "tags": ["priority", "targets"],
             "page": 2,
             "page_size": 10,
         },
@@ -68,6 +70,7 @@ def test_search_get_parses_filters():
     query, _features = stub.calls[0]
     assert query.filters.industries == ["software", "technology"]
     assert query.filters.countries == ["us"]
+    assert query.filters.tags == ["priority", "targets"]
 
 
 def test_search_post_accepts_json_body():
@@ -78,6 +81,11 @@ def test_search_post_accepts_json_body():
     )
     assert r.status_code == 200
     assert r.json()["query"]["q"] == "fintech"
+
+
+def test_filter_params_normalizes_tags():
+    f = FilterParams(tags=["  VIP ", "Partner", "  ", ""])
+    assert f.tags == ["vip", "partner"]
 
 
 def test_healthz_ok():

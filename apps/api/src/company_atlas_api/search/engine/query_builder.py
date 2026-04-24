@@ -54,11 +54,13 @@ class EsQueryBuilder:
         }
 
         if query_vector is not None:
+            # Smaller k than page_size*5 keeps HNSW work down; still enough for RRF vs BM25.
+            knn_k = max(page_size * 2, 24)
             body["knn"] = {
                 "field": "embedding",
                 "query_vector": query_vector,
-                "k": max(page_size * 5, 50),
-                "num_candidates": 200,
+                "k": knn_k,
+                "num_candidates": max(knn_k * 4, 100),
                 "filter": filters if filters else None,
             }
             if body["knn"]["filter"] is None:
@@ -72,7 +74,7 @@ class EsQueryBuilder:
     @staticmethod
     def _build_filters(q: StructuredQuery) -> list[dict[str, Any]]:
         filters: list[dict[str, Any]] = []
-
+        # User tags (Redis) are resolved upstream into `allowed_ids` by the search pipeline.
         if getattr(q, "allowed_ids", None):
             filters.append({"ids": {"values": list(q.allowed_ids)}})
 
